@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresher Jobs</title>
+<meta name="description" content="Fresher and internship openings across India, newest first.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">F</span>
+      Fresher Jobs
+    </a>
+    <a class="api-link" href="/jobs" target="_blank" rel="noopener">JSON API</a>
+  </div>
+</header>
+
+<main class="container">
+  <section class="intro">
+    <h1>Find your first job</h1>
+    <p>Openings for freshers and interns across India, newest first.</p>
+  </section>
+
+  <div class="filters" role="search">
+    <div class="search">
+      <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 1 0 3.4 9.83l3.63 3.64a.75.75 0 1 0 1.06-1.06l-3.63-3.64A5.5 5.5 0 0 0 8.5 3Zm-4 5.5a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></svg>
+      <label class="sr-only" for="q">Search by role</label>
+      <input id="q" type="search" placeholder="Search roles, e.g. analyst" autocomplete="off" enterkeyhint="search" maxlength="100">
+    </div>
+    <div class="chips" id="cities" role="group" aria-label="Filter by city"></div>
+  </div>
+
+  <div class="results-head">
+    <p id="count" aria-live="polite">Loading jobs…</p>
+    <p class="sort-note">Newest first</p>
+  </div>
+
+  <ul class="grid" id="list" aria-busy="true"></ul>
+  <div class="state" id="state" hidden></div>
+</main>
+
+<footer class="container footer">
+  Sample data, 325 listings. Filtering runs on the server: <code>GET /jobs?city=&amp;q=</code>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

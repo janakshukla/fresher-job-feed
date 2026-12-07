@@ -1,0 +1,21 @@
+# Render Blueprint: one web service serves both the page and the API.
+# Render -> New -> Blueprint -> pick this repo. It reads this file.
+services:
+  - type: web
+    name: fresher-job-feed
+    runtime: python
+    plan: free
+    # Install test deps and run the tests: a failing test stops the deploy.
+    buildCommand: pip install -r requirements-dev.txt && python -m pytest -q
+    startCommand: python server.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_PATH
+        value: data/jobs.json
+      - key: CORS_ORIGIN
+        value: "*"
+      # PORT is set by Render automatically; server.py reads it.
