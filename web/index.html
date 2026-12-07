@@ -36,17 +36,18 @@
     <div class="chips" id="cities" role="group" aria-label="Filter by city"></div>
   </div>
 
-  <div class="results-head">
+  <div class="results-head" id="results-head">
     <p id="count" aria-live="polite">Loading jobs…</p>
     <p class="sort-note">Newest first</p>
   </div>
 
   <ul class="grid" id="list" aria-busy="true"></ul>
   <div class="state" id="state" hidden></div>
+  <nav class="pager" id="pager" aria-label="Pages" hidden></nav>
 </main>
 
 <footer class="container footer">
-  Sample data, 325 listings. Filtering runs on the server: <code>GET /jobs?city=&amp;q=</code>
+  Sample data, 325 listings. Filtering and paging run on the server: <code>GET /jobs?city=&amp;q=&amp;page=</code>
 </footer>
 
 <script src="app.js"></script>

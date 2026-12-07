@@ -2,7 +2,7 @@
 
     python server.py
     -> http://localhost:8000          the page
-    -> http://localhost:8000/jobs     GET /jobs?city=Pune&q=analyst
+    -> http://localhost:8000/jobs     GET /jobs?city=Pune&q=analyst[&page=1&per_page=12]
     -> http://localhost:8000/cities   cities that have fresher jobs
     -> http://localhost:8000/health   for the host's health check
 
@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from jobfeed.feed import fresher_feed, load, search
+from jobfeed.feed import fresher_feed, load, paginate, search
 
 ROOT = Path(__file__).resolve().parent
 
@@ -36,6 +36,11 @@ load_env()
 DATA_PATH = ROOT / os.environ.get("DATA_PATH", "data/jobs.json")
 CORS_ORIGIN = os.environ.get("CORS_ORIGIN", "*")
 MAX_PARAM_LENGTH = 100
+DEFAULT_PER_PAGE = 12
+MAX_PER_PAGE = 50
+# Browsers hide custom response headers from cross-site JS unless they're listed in
+# Access-Control-Expose-Headers.
+PAGINATION_HEADERS = ("X-Total-Count", "X-Total-Pages", "X-Page", "X-Per-Page")
 
 WEB_DIR = ROOT / "web"
 STATIC_FILES = {  # explicit allowlist: no way to read files outside web/
@@ -63,9 +68,7 @@ class Handler(BaseHTTPRequestHandler):
         path = parts.path
 
         if path in ("/jobs", "/jobs/"):
-            params = parse_qs(parts.query)
-            jobs = search(JOBS, city=first_param(params, "city"), role_contains=first_param(params, "q"))
-            return self.send_json(200, jobs)
+            return self.get_jobs(parse_qs(parts.query))
         if path == "/cities":
             return self.send_json(200, CITIES)
         if path == "/health":
@@ -74,12 +77,39 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(*STATIC_FILES[path])
         self.send_json(404, {"error": "Not found. Try GET /jobs?city=Pune&q=analyst"})
 
-    def send_json(self, status, body):
+    def get_jobs(self, params):
+        """GET /jobs?city=&q=            -> every match (JSON array, as the issue asks)
+           GET /jobs?...&page=2&per_page=12 -> one page of matches (still an array);
+           totals go in X-Total-Count / X-Total-Pages headers, like GitHub's API."""
+        jobs = search(JOBS, city=first_param(params, "city"), role_contains=first_param(params, "q"))
+        if "page" not in params and "per_page" not in params:
+            return self.send_json(200, jobs)
+
+        try:
+            page = int(first_param(params, "page") or 1)
+            per_page = int(first_param(params, "per_page") or DEFAULT_PER_PAGE)
+        except ValueError:
+            return self.send_json(400, {"error": "page and per_page must be whole numbers"})
+        if page < 1 or not 1 <= per_page <= MAX_PER_PAGE:
+            return self.send_json(400, {"error": f"page must be 1 or more; per_page between 1 and {MAX_PER_PAGE}"})
+
+        items, total, total_pages = paginate(jobs, page, per_page)
+        self.send_json(200, items, headers={
+            "X-Total-Count": total,
+            "X-Total-Pages": total_pages,
+            "X-Page": page,
+            "X-Per-Page": per_page,
+        })
+
+    def send_json(self, status, body, headers=None):
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", CORS_ORIGIN)
+        self.send_header("Access-Control-Expose-Headers", ", ".join(PAGINATION_HEADERS))
         self.send_header("Cache-Control", "no-store")
+        for name, value in (headers or {}).items():
+            self.send_header(name, str(value))
         self.write_body(data)
 
     def send_file(self, name, content_type):

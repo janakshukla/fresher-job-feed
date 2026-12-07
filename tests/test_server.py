@@ -70,3 +70,34 @@ def test_env_file_does_not_override_real_env(tmp_path, monkeypatch):
     import os
     assert os.environ["JOBFEED_A"] == "from_env"
     assert os.environ["JOBFEED_B"] == "quoted"
+
+
+def test_jobs_paginates_with_total_headers(base_url):
+    status, headers, body = get(f"{base_url}/jobs?page=2&per_page=12")
+    jobs = json.loads(body)
+    assert status == 200
+    assert len(jobs) == 12
+    assert headers["X-Total-Count"] == "206"
+    assert headers["X-Total-Pages"] == "18"
+    assert headers["X-Page"] == "2"
+    assert "X-Total-Count" in headers["Access-Control-Expose-Headers"]
+    whole = json.loads(get(f"{base_url}/jobs")[2])
+    assert jobs == whole[12:24]  # page 2 is exactly items 13-24 of the full sorted list
+
+
+def test_last_page_and_past_the_end(base_url):
+    assert len(json.loads(get(f"{base_url}/jobs?page=18&per_page=12")[2])) == 206 - 17 * 12
+    status, headers, body = get(f"{base_url}/jobs?page=99&per_page=12")
+    assert status == 200 and json.loads(body) == [] and headers["X-Total-Pages"] == "18"
+
+
+def test_pagination_combines_with_filters(base_url):
+    _, headers, body = get(f"{base_url}/jobs?city=Pune&page=1&per_page=5")
+    assert all(j["city"] == "Pune" for j in json.loads(body))
+    assert headers["X-Total-Count"] == "34"
+
+
+@pytest.mark.parametrize("query", ["page=0", "page=abc", "per_page=0", "per_page=51", "page=-1"])
+def test_bad_pagination_params_are_400(base_url, query):
+    status, _, body = get(f"{base_url}/jobs?{query}")
+    assert status == 400 and "error" in json.loads(body)

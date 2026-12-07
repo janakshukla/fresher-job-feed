@@ -1,4 +1,4 @@
-from jobfeed.feed import canonical_url, clean, dedupe, fresher_feed, load, min_years, search
+from jobfeed.feed import canonical_url, clean, dedupe, fresher_feed, load, min_years, paginate, search
 
 
 def job(id, title="Data Analyst", company="Acme Labs", city="Pune", exp="Fresher", day="2026-11-10", url=None):
@@ -64,3 +64,19 @@ def test_real_data_counts():
     feed = fresher_feed(jobs)
     assert len(feed) == 206
     assert len({j["city"] for j in feed}) == 7
+
+
+def test_paginate_slices_and_counts_pages():
+    items = list(range(25))
+    assert paginate(items, 1, 10) == (list(range(10)), 25, 3)
+    assert paginate(items, 3, 10) == ([20, 21, 22, 23, 24], 25, 3)
+    assert paginate(items, 4, 10) == ([], 25, 3)          # past the end: empty, not an error
+    assert paginate([], 1, 10) == ([], 0, 1)              # no results is still "page 1 of 1"
+
+
+def test_paginate_rejects_bad_numbers():
+    import pytest
+    with pytest.raises(ValueError):
+        paginate([1], 0, 10)
+    with pytest.raises(ValueError):
+        paginate([1], 1, 0)

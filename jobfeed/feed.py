@@ -59,6 +59,16 @@ def clean(jobs):
 def fresher_feed(jobs):
     return [j for j in clean(jobs) if is_fresher(j)]
 
+def paginate(items, page=1, per_page=12):
+    """Cut one page out of an already sorted list. Pages start at 1.
+    Returns (page_items, total, total_pages). A page past the end is empty."""
+    if page < 1 or per_page < 1:
+        raise ValueError("page and per_page must be 1 or more")
+    total = len(items)
+    total_pages = max(1, -(-total // per_page))  # ceiling division
+    start = (page - 1) * per_page
+    return items[start:start + per_page], total, total_pages
+
 def search(jobs, city=None, role_contains=None, fresher_only=True):
     """Filter the cleaned feed by city (aliases and case ignored) and by a
     case-insensitive substring of the title. Newest first, ties by id."""
